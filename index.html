@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Morph Studio</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{--pw:348px;--dh:252px;--peek:68px;--hot:#ff5a1f;--blue:#9db0ff;--fg:#fff;--ink:#05061c;--line:#ffffff2e;--disp:"Archivo Black","Arial Black",Impact,sans-serif;--mono:"IBM Plex Mono","SF Mono",ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:#1d2cf0;color:#fff;font:12px/1.5 var(--mono)}
+body[data-theme=light]{--fg:#07081a;background:#e6e9ef}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+#view{position:fixed;inset:0;width:100vw;height:100dvh;display:block;touch-action:none}
+/* header */
+#top{position:fixed;left:24px;right:calc(var(--pw) + 24px);top:18px;z-index:6;display:flex;align-items:center;gap:18px;color:var(--fg);pointer-events:none}
+#top h1{margin:0;font:400 22px/1 var(--disp);letter-spacing:.01em;white-space:nowrap}
+#status{flex:1;margin:0;font-size:11px;line-height:1.4;max-width:430px;opacity:.9;transition:opacity .8s}
+#status.quiet{opacity:0}
+.acts{display:flex;gap:8px;pointer-events:auto}
+.acts button{background:none;border:2px solid var(--fg);padding:6px 10px;font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--fg);cursor:pointer}
+.acts button:hover{background:var(--fg);color:var(--ink)}
+/* shape carousel */
+#ring{position:fixed;left:0;right:var(--pw);top:60px;height:116px;z-index:8;perspective:1000px;perspective-origin:50% 50%;overflow:hidden;touch-action:none;cursor:grab;user-select:none;color:var(--fg)}
+#ringDrum{position:absolute;inset:0;transform-style:preserve-3d}
+.card{position:absolute;left:50%;top:6px;width:200px;margin-left:-100px;padding:0;background:none;border:0;text-align:left;cursor:pointer;backface-visibility:hidden;color:var(--fg)}
+.card i{display:block;font:400 64px/.9 var(--disp);font-style:normal;color:transparent;-webkit-text-stroke:2px var(--fg);letter-spacing:-.03em}
+.card b{display:block;margin-top:4px;font:500 12px var(--mono);letter-spacing:.2em;text-transform:uppercase}
+.card.front i{color:var(--hot);-webkit-text-stroke:2px var(--hot)}
+.ringhint{position:absolute;left:24px;bottom:2px;margin:0;font-size:10px;letter-spacing:.18em;opacity:.7;text-transform:uppercase}
+/* panel */
+#panel{position:fixed;right:0;top:0;bottom:0;width:var(--pw);z-index:10;overflow-y:auto;padding:16px 18px 30px;background:rgba(5,7,32,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-left:2px solid #fff4;color:#fff;scrollbar-width:thin}
+.sec .head{display:flex;align-items:baseline;gap:12px;width:100%;padding:12px 0 6px;background:none;border:0;border-top:2px solid #fff;text-align:left;cursor:pointer}
+.sec:first-child .head{border-top:0}
+.head i{font:500 11px var(--mono);font-style:normal;color:var(--blue);letter-spacing:.1em}
+.head b{font:400 32px/1 var(--disp);letter-spacing:-.01em;text-transform:uppercase}
+.sec.open .head b{color:var(--hot)}
+.sec .body{display:none;padding:2px 0 14px}.sec.open .body{display:block}
+label{display:block;margin:10px 0;font:500 11px var(--mono);letter-spacing:.06em;color:#d4daff;text-transform:uppercase}
+label>span{display:flex;justify-content:space-between;align-items:baseline}
+output{font:400 17px var(--disp);color:#fff}
+p{margin:8px 0;font-size:11px;line-height:1.55;color:#aeb8ee}
+select,input[type=file],input[type=number]{width:100%;margin-top:5px;padding:8px;background:#000;border:2px solid #fff;border-radius:0;font:500 12px var(--mono);color:#fff}
+input[type=number]{width:74px;margin:0 0 0 8px;padding:5px 6px}
+input[type=file]{font-size:11px}
+input[type=color]{width:54px;height:34px;padding:0;border:2px solid #fff;background:none;margin-left:8px;vertical-align:middle;cursor:pointer}
+input[type=checkbox]{accent-color:var(--hot);width:16px;height:16px;margin:0 8px 0 0;vertical-align:-3px}
+.chk{display:flex;align-items:center;cursor:pointer}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:24px;margin:2px 0 0;background:transparent;cursor:ew-resize}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:#ffffff80}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-7px;background:#fff;border:3px solid var(--hot);border-radius:0;transform:rotate(45deg)}
+input[type=range]::-moz-range-track{height:2px;background:#ffffff80}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;background:#fff;border:3px solid var(--hot);border-radius:0;transform:rotate(45deg)}
+button.key,#panel button:not(.head){background:none;border:2px solid #fff;padding:8px 12px;font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:#fff;cursor:pointer}
+button.key:hover,#panel button:not(.head):hover{background:#fff;color:var(--ink)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1;min-width:0}
+#formula{padding:8px 10px;border:1px dashed #ffffff66;overflow-wrap:anywhere}
+#motion>div{padding:8px 0 4px;border-top:1px dashed #ffffff40}
+#motion>div:first-child{border-top:0}
+#audioMaps label{margin:6px 0}
+/* dope sheet */
+#dope{position:fixed;left:0;right:var(--pw);bottom:0;height:var(--dh);z-index:10;display:flex;flex-direction:column;background:var(--ink);border-top:2px solid #fff;color:#fff}
+.transport{display:flex;align-items:center;gap:8px;padding:0 16px;height:48px;flex:none;border-bottom:1px solid var(--line)}
+.transport button{background:none;border:2px solid #fff;padding:6px 12px;font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:#fff;cursor:pointer}
+.transport button:hover{background:#fff;color:var(--ink)}
+.transport #play{background:var(--hot);border-color:var(--hot);color:#07081a;font-weight:500;min-width:84px}
+.transport #play:hover{background:#fff;border-color:#fff}
+.transport button:disabled{opacity:.35;cursor:not-allowed}
+.transport label{display:flex;align-items:center;gap:6px;margin:0}
+.transport select,.transport input[type=number]{width:auto;margin:0;padding:4px 6px}
+.transport input[type=number]{width:58px}
+.transport #timeText{margin-left:auto;font:400 22px var(--disp);color:var(--hot);min-width:96px;text-align:right}
+.sheet{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;--dur:5;--rn:150px}
+.rulerRow{display:grid;grid-template-columns:var(--rn) 1fr;height:26px;flex:none;border-bottom:1px solid var(--line)}
+.rulerRow .rn{font:500 10px var(--mono);letter-spacing:.14em;color:var(--blue);display:flex;align-items:center;padding-left:16px}
+.ruler{position:relative}
+.ruler i{position:absolute;top:8px;font:500 10px var(--mono);font-style:normal;color:#ffffffb0;transform:translateX(4px);border-left:1px solid #fff8;padding-left:3px;height:18px;line-height:12px}
+#time{position:absolute;left:var(--rn);right:0;top:0;width:calc(100% - var(--rn));height:26px;margin:0;z-index:4;-webkit-appearance:none;appearance:none;background:transparent;cursor:ew-resize}
+#time::-webkit-slider-runnable-track{background:transparent;height:26px}
+#time::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:26px;border:0;background:transparent;margin-top:0;transform:none}
+#time::-moz-range-track{background:transparent;height:26px}
+#time::-moz-range-thumb{width:18px;height:26px;border:0;background:transparent;transform:none}
+.rows{flex:1;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
+.drow{display:grid;grid-template-columns:var(--rn) 1fr;height:28px;border-bottom:1px solid #ffffff1c}
+.drow.sum{background:#ffffff0d;height:32px}
+.drow .rn{position:relative;display:flex;align-items:center;padding:0 10px 0 16px;font:500 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.drow .rn em{position:absolute;left:0;bottom:0;height:2px;width:calc(var(--w,0)*100%);background:var(--hot)}
+.drow .tr{position:relative;background-image:linear-gradient(90deg,#ffffff22 1px,transparent 1px);background-size:calc(100%/var(--dur)) 100%;cursor:crosshair}
+.dia{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;padding:0;transform:rotate(45deg);background:rgba(255,255,255,var(--a,1));border:2px solid #fff;cursor:pointer}
+.sum .dia{width:18px;height:18px;margin:-9px 0 0 -9px;background:var(--hot);border-color:var(--hot);cursor:ew-resize}
+.dia.sel{box-shadow:0 0 0 3px #19e3ff;z-index:2}
+.ph{position:absolute;top:0;bottom:0;left:calc(var(--rn) + (100% - var(--rn))*var(--p,0));width:2px;margin-left:-1px;background:var(--hot);pointer-events:none;z-index:3}
+.ph::before{content:"";position:absolute;top:0;left:-7px;width:16px;height:12px;background:var(--hot);clip-path:polygon(0 0,100% 0,50% 100%)}
+.empty{padding:10px 16px;color:#aeb8ee;font-size:11px}
+#fallback{position:fixed;inset:30% 10%;z-index:30;padding:30px;background:#000;color:#fff;border:2px solid #fff}
+#deck,#handle,#deckScroll{display:contents}
+@media(prefers-reduced-motion:reduce){#status{transition:none}}
+@media(max-width:720px){
+ :root{--pw:0px;--dh:0px}
+ #top{left:16px;right:16px;top:14px;flex-wrap:wrap;gap:8px 10px}
+ #top h1{font-size:19px;flex:1}
+ .acts button{padding:5px 7px;font-size:10px}
+ #status{order:3;flex-basis:100%;max-width:none}
+ #ring{top:100px;right:0;height:90px}
+ .card{width:150px;margin-left:-75px;top:2px}
+ .card i{font-size:48px}.card b{font-size:10px}
+ .ringhint{display:none}
+ #ring{transition:opacity .25s}
+ body.deckopen #ring{opacity:0;pointer-events:none}
+ #deck{position:fixed;left:0;right:0;bottom:0;z-index:20;height:min(72dvh,600px);display:flex;flex-direction:column;background:var(--ink);border-radius:18px 18px 0 0;border-top:2px solid #fff;transform:translateY(calc(100% - var(--peek)));transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+ #deck.open{transform:none}
+ #handle{display:flex;height:26px;flex:none;align-items:center;justify-content:center;touch-action:none;cursor:grab}
+ #handle i{width:46px;height:4px;border-radius:3px;background:#ffffff66}
+ #deckScroll{display:block;flex:1;min-height:0;overflow-y:auto}
+ #dope{position:static;height:auto;border-top:0;display:block}
+ .transport{flex-wrap:wrap;height:auto;padding:6px 14px;gap:6px}
+ .transport #timeText{order:3;margin-left:auto;font-size:20px}
+ .transport #play{order:0}.transport #addKey{order:1}
+ .transport #delKey,.transport #clearKeys,.transport label{order:5}
+ .sheet{--rn:96px;height:auto;display:block;position:relative}
+ .rows{max-height:none;overflow:visible}
+ #panel{position:static;width:auto;border-left:0;background:none;backdrop-filter:none;padding:10px 14px 40px;overflow:visible}
+ .head b{font-size:28px}
+ .ph{top:0;bottom:0}
+}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body data-theme="dark">
+<canvas id="view" aria-label="Interactive morph target preview on a turntable"></canvas>
+<header id="top"><h1>MORPH STUDIO</h1><p id="status" role="status"></p><div class="acts"><button id="shuffle" type="button">Shuffle</button><button id="reset" type="button">Reset</button><button id="share" type="button">Share link</button></div></header>
+<nav id="ring" tabindex="0" aria-label="Base shape carousel. Scroll, drag or use the arrow keys, then press Enter or a shape to choose it."><div id="ringDrum"></div><p class="ringhint">Base shape</p></nav>
+<div id="deck">
+ <div id="handle" role="button" tabindex="0" aria-label="Open or close the timeline and controls"><i></i></div>
+ <div id="deckScroll">
+ <section id="dope" aria-label="Dope sheet timeline">
+  <div class="transport">
+   <button id="play" type="button">Play</button><button id="addKey" type="button">Set key</button>
+   <button id="delKey" type="button" disabled>Remove key</button><button id="clearKeys" type="button">Clear keys</button>
+   <label>Seconds <input id="duration" type="number" min="2" max="12" value="5"></label>
+   <label>Curve <select id="curve"><option>Ease</option><option>Linear</option><option>Bounce</option></select></label>
+   <label class="chk"><input id="loop" type="checkbox" checked>Loop</label>
+   <output id="timeText">0.00 s</output>
+  </div>
+  <div class="sheet" id="sheet">
+   <div class="rulerRow"><span class="rn">DOPE SHEET</span><div class="ruler" id="ruler"></div></div>
+   <input id="time" type="range" min="0" max="1" step=".001" value="0" aria-label="Playhead position">
+   <div class="rows" id="rows"></div>
+   <div class="ph" id="playhead"></div>
+  </div>
+ </section>
+ <aside id="panel" aria-label="Design controls">
+  <section class="sec open"><button class="head" type="button" aria-expanded="true"><i>01</i><b>Mix</b></button><div class="body">
+   <label class="chk"><input type="checkbox" id="exaggerate">Exaggerate (−1 to 2)</label><div id="weights"></div><p id="formula"></p></div></section>
+  <section class="sec"><button class="head" type="button" aria-expanded="false"><i>02</i><b>Form</b></button><div class="body">
+   <label>Base shape <select id="shape"><option>Sphere</option><option>Rounded cube</option><option>Torus</option><option>Creature</option></select></label>
+   <label>Import GLB <input id="glb" type="file" accept=".glb"></label><label id="meshLabel" hidden>Morph mesh <select id="meshPick"></select></label></div></section>
+  <section class="sec"><button class="head" type="button" aria-expanded="false"><i>03</i><b>Surface</b></button><div class="body">
+   <div class="row"><label>Color <input type="color" id="color" value="#ff5a1f"></label><label>Light <select id="light"><option>Cobalt</option><option>Studio white</option><option>Night neon</option><option>Overcast</option></select></label></div>
+   <label>Roughness<input id="roughness" type="range" min="0" max="1" step=".01" value=".35"></label><label>Metalness<input id="metalness" type="range" min="0" max="1" step=".01" value=".15"></label>
+   <label class="chk"><input type="checkbox" id="heat">Displacement heatmap</label><label class="chk"><input type="checkbox" id="wire">Wireframe overlay</label><label class="chk"><input type="checkbox" id="rotate" checked>Turntable</label></div></section>
+  <section class="sec"><button class="head" type="button" aria-expanded="false"><i>04</i><b>Motion</b></button><div class="body">
+   <p>Amount controls strength. Speed controls how quickly each effect evolves.</p><div id="motion"></div></div></section>
+  <section class="sec"><button class="head" type="button" aria-expanded="false"><i>05</i><b>Glow</b></button><div class="body">
+   <label>Mode <select id="glow"><option>Off</option><option>Twinkle</option><option>Pulse</option><option>Chase</option><option>Audio hit</option><option>Firefly sync</option></select></label>
+   <label>Intensity<input id="glowAmount" type="range" min="0" max="4" step=".01" value="1"></label><label>Speed<input id="glowSpeed" type="range" min=".1" max="5" step=".1" value="1"></label><label class="chk"><input id="glowHeat" type="checkbox">Follow displacement</label></div></section>
+  <section class="sec"><button class="head" type="button" aria-expanded="false"><i>06</i><b>Emit</b></button><div class="body">
+   <label>Type <select id="emitter"><option>Off</option><option>Mist</option><option>Smoke</option><option>Fire</option><option>Sparks</option><option>Embers</option><option>Bubbles</option><option>Pollen</option></select></label>
+   <label>Rate per second<input id="rate" type="range" min="0" max="200" value="40"></label><label>Lifetime in seconds<input id="life" type="range" min=".2" max="6" step=".1" value="2"></label><label>Color <input id="particleColor" type="color" value="#ffb86b"></label><p>Particles start on the current surface. The budget is 1,200 particles.</p></div></section>
+  <section class="sec"><button class="head" type="button" aria-expanded="false"><i>07</i><b>Audio</b></button><div class="body">
+   <div class="row"><button id="mic" type="button">Use microphone</button><button id="stopAudio" type="button">Stop audio</button></div><label>Audio file <input type="file" id="audioFile" accept="audio/*"></label><div id="audioMaps"></div></div></section>
+  <section class="sec"><button class="head" type="button" aria-expanded="false"><i>08</i><b>Export</b></button><div class="body">
+   <div class="row"><button id="png" type="button">PNG</button><select id="pngScale"><option value="1">1×</option><option value="2">2×</option></select><button id="webm" type="button">WebM loop</button><button id="exportGlb" type="button">GLB</button></div>
+   <p>A GLB keeps the selected mesh's morph targets and the keyed weight animation. Shader effects, particles and audio are preview effects only.</p></div></section>
+  <p>Drag the form to orbit it and scroll to zoom. Everything stays in this browser.</p>
+ </aside>
+ </div>
+</div>
+<div id="fallback" hidden>WebGL is not available. Turn on hardware acceleration or open Morph Studio in a browser that supports WebGL.</div>
+<script type="module" src="./studio.js"></script>
+</body></html>
